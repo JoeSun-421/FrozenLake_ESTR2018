@@ -1,0 +1,8 @@
+{
+  "pairs": 18,
+  "main_pairs": 9,
+  "baseline_mean": 0.8990129456812775,
+  "candidate_mean": 0.9456405637931056,
+  "mean_difference": 0.04662761811182808,
+  "note": "Matched descriptive results, not a universal performance guarantee"
+}

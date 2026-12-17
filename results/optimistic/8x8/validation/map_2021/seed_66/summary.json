@@ -1,0 +1,21 @@
+{
+  "index": 11,
+  "group": "validation",
+  "map_seed": 2021,
+  "training_seed": 66,
+  "interactions": 100000,
+  "success_probability": 0.9506242877376947,
+  "failure_probability": 0.029915462443567083,
+  "truncation_probability": 0.019460249818743676,
+  "discounted_return": 0.44167246015405043,
+  "mean_episode_length": 89.22039432251012,
+  "successful_episode_length": 87.14204274179076,
+  "monte_carlo_success": 0.9486,
+  "evaluation_episodes": 5000,
+  "random_success": 0.00930449945642465,
+  "random_return": 0.004832594254719213,
+  "completed_training_episodes": 1251,
+  "training_goals": 532,
+  "nonzero_q_entries": 228,
+  "visited_state_action_fraction": 1.0
+}

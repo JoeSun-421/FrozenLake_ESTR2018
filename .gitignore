@@ -5,5 +5,13 @@ __pycache__/
 *.egg-info/
 .archive_location
 results/runs/
-results/optimistic/
 *.tmp
+report_latex/*.aux
+report_latex/*.bbl
+report_latex/*.blg
+report_latex/*.fdb_latexmk
+report_latex/*.fls
+report_latex/*.log
+report_latex/*.out
+report_latex/*.synctex.gz
+report_latex/*.toc

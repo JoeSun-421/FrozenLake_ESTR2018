@@ -1,0 +1,21 @@
+\begin{table}[t]
+  \centering
+  \caption{\textbf{Exact benchmark across grid sizes ($H_{\max}{=}4n^2$, $\gamma{=}0.99$).} $\E[T_{\mathrm{hit}}^{\mathrm{rand}}]$ and $\pi^*_{0.99}$ ($10^{-9}$ tie tol.\ for $+\varepsilon{=}.05$) average 3 maps; Base ($Q_0{=}0$) and matched Opt ($Q_0{=}1$) average 9 runs with $[\min,\max]$ range. Bold marks higher group means ($\Delta{\ge}10$ pp); $\Delta$ uses unrounded means. On $16{\times}16$, $V_{\mathrm{base}}{=}0.0000$ rounds $8.2{\times}10^{-6}$/$3.3{\times}10^{-6}$.}
+  \label{tab:main_summary}
+  \footnotesize
+  \setlength{\tabcolsep}{2.2pt}
+  \begin{tabular}{@{}llrrrrrrr@{}}
+    \toprule
+    \textbf{Lake (Steps)} & \textbf{Grp} & $\E[T_{\mathrm{hit}}^{\mathrm{rand}}]$ & $\pi^*_{0.99}$ / $+\varepsilon{=}.05$ & \textbf{Base Succ [min--max]} & $V_{\mathrm{base}}$ & \textbf{Opt Succ [min--max]} & $V_{\mathrm{opt}}$ & $\Delta$ \textbf{(pp)} \\
+    \midrule
+    \multirow{2}{*}{$8{\times}8$ (100k)} & Main & $3.91{\times}10^{3}$ & 97.35 / 81.68 & 98.57 [95.0--100.0] & 0.5090 & \textbf{98.84} [91.7--100.0] & \textbf{0.5310} & +0.27 \\
+     & Val & $3.66{\times}10^{3}$ & 96.60 / 77.41 & 92.74 [71.7--100.0] & 0.4719 & \textbf{96.53} [85.2--100.0] & \textbf{0.5009} & +3.78 \\
+    \midrule
+    \multirow{2}{*}{$12{\times}12$ (1M)} & Main & $6.54{\times}10^{4}$ & 96.67 / 74.89 & 89.90 [83.8--95.5] & 0.3456 & \textbf{94.56} [89.9--98.6] & \textbf{0.3622} & +4.66 \\
+     & Val & $1.88{\times}10^{5}$ & 93.35 / 60.39 & 49.22 [0.0--94.6] & 0.1587 & \textbf{87.07} [58.7--100.0] & \textbf{0.2855} & \textbf{+37.85} \\
+    \midrule
+    \multirow{2}{*}{$16{\times}16$ (500k)} & Main & $1.46{\times}10^{6}$ & 97.99 / 67.46 & 0.0024 [.0003--.0049] & 0.0000 & \textbf{54.16} [36.0--89.3] & \textbf{0.0549} & \textbf{+54.16} \\
+     & Val & $2.52{\times}10^{6}$ & 96.67 / 62.23 & 0.0009 [.0002--.0023] & 0.0000 & \textbf{58.92} [44.8--81.0] & \textbf{0.0581} & \textbf{+58.92} \\
+    \bottomrule
+  \end{tabular}
+\end{table}

@@ -1,0 +1,30 @@
+\begin{table}[t]
+  \centering
+  \caption{\textbf{$16{\times}16$ configurations (9 methods, two budgets; 9 runs/split, frozen hyperparameters).} Opt.\ rows use $Q_0{=}1$; \emph{Hits}: main/val runs (of 9) hitting $G$; \emph{Med.\ 1st $G$}: main median ($>B$ if none). Bold: best mean per budget. PER/Dyna-PS add updates (3 sample vs.\ $\le 16$ expected/step; sample-matched, independent seeds). Oracle $\pi^*_{0.99}$: $97.99\%$ ($0.2893$) main; $96.67\%$ ($0.2718$) val.}
+  \label{tab:16x16_methods}
+  \footnotesize
+  \setlength{\tabcolsep}{1.6pt}
+  \begin{tabular}{@{}lccrrrrr@{}}
+    \toprule
+    & & & \multicolumn{3}{c}{\textbf{Main Maps (2018--2020)}} & \multicolumn{2}{c}{\textbf{Validation (2021--2023)}} \\
+    \cmidrule(lr){4-6}\cmidrule(lr){7-8}
+    \textbf{Configuration (Zero Oracle Access)} & \textbf{Steps} & \textbf{Hits} & \textbf{Med.\ 1st} $G$ & \textbf{Succ [min--max]} & $V(s_0)$ & \textbf{Succ [min--max]} & $V(s_0)$ \\
+    \midrule
+    Baseline ($Q_0{=}0$, $\varepsilon{:}1{\to}.05$) & 500k & 5/3 & 269,677 & 0.0024 [.0003--.0049] & 0.0000 & 0.0009 [.0002--.0023] & 0.0000 \\
+    Baseline ($4{\times}$ steps, dec.\ 1.6M) & 2.0M & 8/7 & 608,457 & 3.19 [0.0--28.4] & 0.0071 & 0.07 [0.0--0.6] & 0.0002 \\
+    \midrule
+    Opt.\ matched ($\varepsilon{:}1{\to}.05$) & 500k & 9/9 & 193,170 & 54.16 [36.0--89.3] & 0.0549 & 58.92 [44.8--81.0] & 0.0581 \\
+    Opt.\ greedy ($\varepsilon{=}0, \alpha{=}0.1$) & 500k & 9/9 & 31,088 & 70.67 [38.5--93.7] & 0.1333 & 71.44 [36.6--90.2] & 0.1087 \\
+    Opt.\ greedy ($\varepsilon{=}0, \alpha{=}0.2$) & 500k & 9/9 & 18,426 & 94.98 [82.6--99.6] & 0.2571 & 94.41 [83.0--100.0] & 0.2286 \\
+    Opt.\ ($\varepsilon{=}.05, \alpha{=}0.2$) & 500k & 9/9 & 22,803 & 90.80 [77.2--97.4] & 0.2172 & 87.09 [39.6--100.0] & 0.1968 \\
+    Opt.\ + MBIE-EB-style ($c{=}.05$) & 500k & 9/9 & 37,159 & 55.30 [38.9--72.6] & 0.0708 & 62.07 [39.8--98.5] & 0.0730 \\
+    \midrule
+    Opt.\ + PER ($\varepsilon{=}0$, 3/step) & 500k & 9/9 & 18,071 & \textbf{97.86} [95.1--99.4] & 0.2305 & \textbf{96.20} [86.4--100.0] & 0.2364 \\
+    Opt.\ + Dyna-PS ($\varepsilon{=}0, K{=}15$) & 500k & 9/9 & 9,654 & 89.32 [76.8--96.9] & 0.2192 & 79.76 [47.7--96.9] & 0.1810 \\
+    Opt.\ + Dyna-PS ($\varepsilon{=}.02, K{=}15$) & 500k & 9/9 & 11,808 & 96.51 [93.8--98.7] & \textbf{0.2772} & 94.64 [86.9--100.0] & \textbf{0.2566} \\
+    \midrule
+    Opt.\ greedy ($\varepsilon{=}0, \alpha{=}0.1$) & 2.0M & 9/9 & 31,088 & \textbf{98.36} [95.7--99.2] & \textbf{0.2827} & \textbf{95.64} [88.1--100.0] & \textbf{0.2585} \\
+    Opt.\ + MBIE-EB-style ($c{=}.05$) & 2.0M & 9/9 & 37,159 & 96.84 [90.9--98.9] & 0.2716 & 95.40 [91.3--100.0] & 0.2458 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

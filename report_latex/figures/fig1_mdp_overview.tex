@@ -1,0 +1,106 @@
+% Native 5.45in (13.85cm) vector TikZ overview diagram -- ZERO resizebox scaling (all text >= 7pt true print size)
+\definecolor{flice}{RGB}{232,243,248}
+\definecolor{flstart}{RGB}{238,185,88}
+\definecolor{flstartedge}{RGB}{195,120,18}
+\definecolor{flhole}{RGB}{34,51,68}
+\definecolor{flgoal}{RGB}{43,128,97}
+\definecolor{flteal}{RGB}{22,105,122}
+\definecolor{flcrimson}{RGB}{181,75,87}
+\definecolor{flamber}{RGB}{196,120,16}
+\definecolor{flpanel}{RGB}{248,250,252}
+\definecolor{flteallight}{RGB}{235,246,249}
+\definecolor{flgoallight}{RGB}{235,247,242}
+\definecolor{flamberlight}{RGB}{254,248,236}
+\definecolor{flcrimsonlight}{RGB}{253,242,243}
+\definecolor{flcrimsondark}{RGB}{140,40,52}
+
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >=stealth,
+  cell/.style={draw=white, line width=0.8pt, minimum size=0.56cm, inner sep=0pt, anchor=center},
+  paneltitle/.style={font=\footnotesize\bfseries, text=black!88},
+  box/.style={draw=black!35, rounded corners=3pt, fill=flpanel, inner sep=4pt, align=left},
+  arrow/.style={->, line width=0.95pt, draw=black!75},
+]
+
+% ==================== TOP LEFT: PANEL (a) Slippery Grid (y in 2.65..5.60) ====================
+\node[paneltitle] at (2.15, 5.52) {(a) Slippery Grid ($4{\times}4$ Schematic)};
+
+% 4x4 grid: cell 0.56cm, grid spans x=[1.15, 3.39], y=[2.96, 5.20]
+\foreach \r in {0,1,2,3} {
+  \foreach \c in {0,1,2,3} {
+    \pgfmathsetmacro{\cx}{1.15 + \c*0.56 + 0.28}
+    \pgfmathsetmacro{\cy}{2.96 + (3-\r)*0.56 + 0.28}
+    \node[cell, fill=flice] (c\r\c) at (\cx,\cy) {};
+  }
+}
+
+\node[cell, fill=flstart, draw=flstartedge, line width=1.1pt] (c00) at (1.43, 4.92) {\textbf{S}};
+\node[cell, fill=flhole, text=white] (c12) at (2.55, 4.36) {\textbf{H}};
+\node[cell, fill=flhole, text=white] (c20) at (1.43, 3.80) {\textbf{H}};
+\node[cell, fill=flhole, text=white] (c31) at (1.99, 3.24) {\textbf{H}};
+\node[cell, fill=flgoal, text=white] (c33) at (3.11, 3.24) {\textbf{G}};
+\draw[draw=black!50, line width=0.75pt] (1.15, 2.96) rectangle (3.39, 5.20);
+
+% Boundary merge at S=(0,0) choosing Left: 2/3 stay, 1/3 down
+\draw[->, line width=1.0pt, draw=flteal]
+  (1.20, 5.05) .. controls (0.72, 5.24) and (0.72, 4.64) .. (1.15, 4.85);
+\node[font=\scriptsize\bfseries, text=flteal] at (0.62, 4.95) {$\tfrac{2}{3}$};
+\draw[->, line width=0.95pt, draw=flteal] (1.43, 4.64) -- (1.43, 4.40);
+\node[font=\scriptsize\bfseries, text=flteal] at (1.63, 4.52) {$\tfrac{1}{3}$};
+\node[font=\scriptsize, text=black!80, align=center] at (0.50, 4.22) {$a{=}\!\leftarrow$\\(wall\\merge)};
+
+% Interior slip at (2,2) choosing Right: 1/3 right, 1/3 up (H), 1/3 down
+\fill[flteal] (2.55, 3.80) circle (2.0pt);
+\draw[->, line width=1.0pt, draw=flteal] (2.63, 3.80) -- (3.06, 3.80);
+\node[font=\scriptsize\bfseries, text=flteal] at (2.86, 3.96) {$\tfrac{1}{3}$};
+\draw[->, line width=1.0pt, densely dashed, draw=flcrimson] (2.55, 3.88) -- (2.55, 4.20);
+\node[font=\scriptsize\bfseries, text=flcrimson] at (2.36, 4.05) {$\tfrac{1}{3}$};
+\draw[->, line width=1.0pt, densely dashed, draw=flamber] (2.55, 3.72) -- (2.55, 3.31);
+\node[font=\scriptsize\bfseries, text=flamber] at (2.36, 3.52) {$\tfrac{1}{3}$};
+
+\node[font=\scriptsize, text=black!82, align=center] at (2.27, 2.71)
+  {Interior $a{=}\!\rightarrow$: $\tfrac{1}{3}$ intended, $\tfrac{1}{3}$ each $\perp$};
+
+% ==================== TOP RIGHT: PANEL (b) Finite MDP (x in 4.55..13.70, y in 2.65..5.60) ====================
+\node[paneltitle] at (9.12, 5.52) {(b) Finite MDP $\mathcal{M}=(\mathcal{S},\mathcal{A},P,R,\gamma)$ \& Exact Analysis};
+
+\node[box, anchor=north west] (mdpbox) at (4.55, 5.24) {%
+  \begin{minipage}{8.80cm}
+  \footnotesize
+  \textbf{States $\mathcal{S}$:} $n{\times}n$ grid ($n{\in}\{8,12,16\}$, $|\mathcal{S}|{\in}\{64,144,256\}$); $10\%$ holes $\mathcal{H}$.\\[2pt]
+  \textbf{Actions $\mathcal{A}$ \& Kernel $P$:} $\{\leftarrow,\downarrow,\rightarrow,\uparrow\}$; $\tfrac{1}{3}$ intended $+\,\tfrac{1}{3}$ each $\perp$; wall moves merge.\\[2pt]
+  \textbf{Reward \& Cutoff:} $+1$ entering \textbf{G}, $0$ else; \textbf{G}, $\mathcal{H}$ absorbing; horizon $H_{\max}{=}4n^2$.\\[2pt]
+  \textbf{Objective ($\gamma{=}0.99$):} $V^\pi_{H_{\max}}(s_0)=\mathbb{E}_\pi[\gamma^{T-1}\mathbb{I}(s_T{=}G)]$; oracles $\pi^*_{0.99}$, $\pi^*_{\mathrm{safe}}$, $M{=}(I{-}P_{\mathcal{T}})^{-1}$.
+  \end{minipage}
+};
+
+% ==================== BOTTOM ROW: PANEL (c) Tabular Q-Learning & Dual Barrier (x in 0..13.70) ====================
+\node[paneltitle] at (6.85, 2.26) {(c) Solving FrozenLake via Tabular Q-Learning \& Staged $16{\times}16$ Resolution};
+
+\node[draw=flteal, line width=0.95pt, rounded corners=3pt,
+      fill=flteallight, text width=2.75cm, minimum height=0.84cm, inner sep=3.5pt,
+      align=center, font=\scriptsize, anchor=west] (agent) at (0.00, 1.48)
+  {\textbf{Tabular Policy $\pi_Q$}\\Optimistic $Q_0{=}1$ / Greedy};
+
+\node[draw=flgoal, line width=0.95pt, rounded corners=3pt,
+      fill=flgoallight, text width=2.35cm, minimum height=0.84cm, inner sep=3.5pt,
+      align=center, font=\scriptsize, anchor=west] (env) at (3.55, 1.48)
+  {\textbf{Slippery Lake}\\$(s_{t+1},r_{t+1},d_{t+1})$};
+
+\node[draw=flstartedge, line width=0.95pt, rounded corners=3pt,
+      fill=flamberlight, text width=6.78cm, minimum height=0.84cm, inner sep=3.5pt,
+      align=center, font=\scriptsize, anchor=west] (update) at (6.67, 1.48)
+  {\textbf{Off-Policy One-Step Update ($n^2{\times}4$ Table)}\\[1.5pt]
+   $Q(s,a)\leftarrow Q(s,a)+\alpha_t[r+\gamma(1{-}d)\max_{a'}Q(s',a')-Q(s,a)]$};
+
+\draw[arrow] (agent.east) -- node[above, font=\scriptsize] {$a_t$} (env.west);
+\draw[arrow] (env.east) -- (update.west);
+\draw[arrow] (update.south) -- ++(0,-0.22) -| node[pos=0.25, above=-1pt, fill=white, inner sep=1.5pt, font=\scriptsize] {$Q_t$} (agent.south);
+
+\node[draw=flcrimson, line width=0.85pt, rounded corners=2.5pt,
+      fill=flcrimsonlight, text width=13.45cm, inner sep=3.5pt,
+      align=center, font=\scriptsize, text=flcrimsondark, anchor=west] (barrier) at (0.00, 0.16)
+  {\textbf{Dual $16{\times}16$ Barrier:} (1) Sparse discovery ($\mathbb{E}[T_{\mathrm{hit}}^{\mathrm{rand}}]{=}1.46\text{M}$ main) $\to$ $Q_0{=}1$ \quad (2) Backward TD lag $\to$ PER \& Empirical Dyna-PS};
+
+\end{tikzpicture}

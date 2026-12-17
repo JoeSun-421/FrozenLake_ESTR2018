@@ -1,0 +1,6 @@
+{
+  "extends": "baseline_8.json",
+  "name": "optimistic_8",
+  "variant": "optimistic",
+  "initialization": {"method": "optimistic", "value": 1.0}
+}

@@ -1,0 +1,258 @@
+\documentclass{article}
+
+\PassOptionsToPackage{numbers,sort&compress}{natbib}
+\usepackage[preprint]{neurips_2026}
+
+\makeatletter
+\renewcommand{\@noticestring}{%
+  ESTR2018: Probability for Engineers --- Final Project Report, The Chinese University of Hong Kong (Fall 2026).%
+}
+\makeatother
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage{nicefrac}
+\usepackage{url}
+\usepackage[colorlinks=true,citecolor=teal!70!black,linkcolor=teal!70!black,urlcolor=teal!70!black]{hyperref}
+
+\input{tables/paper_stats.tex}
+
+\newtheorem{proposition}{Proposition}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Ind}{\mathbb{I}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\cS}{\mathcal{S}}
+\newcommand{\cA}{\mathcal{A}}
+\newcommand{\cH}{\mathcal{H}}
+\newcommand{\cM}{\mathcal{M}}
+\newcommand{\cT}{\mathcal{T}}
+
+\title{Modeling and Solving Stochastic FrozenLake via Markov Decision Processes and Tabular Q-Learning}
+
+\author{%
+  Zhaoyuan Sun\thanks{Corresponding author: \texttt{1155256951@link.cuhk.edu.hk}. Code and artifacts: \url{https://github.com/JoeSun-421/FrozenLake_ESTR2018}.} \qquad\qquad Jack Xu \\
+  Faculty of Engineering, The Chinese University of Hong Kong
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We model stochastic FrozenLake ($8{\times}8$, $12{\times}12$, $16{\times}16$) as finite Markov decision processes (MDPs) and trace how tabular Q-learning solves this problem across scales.
+Backward safety analysis and Value Iteration verify zero-hole-risk policies ($P_{\mathrm{safe}}(\text{reach }G){=}1$) and show $\ge\statMinPiSucc\%$ finite-horizon success under infinite-horizon optimal $\pi^*_{0.99}$ on all $18$ lakes, while $M{=}(I{-}P_{\cT})^{-1}$ predicts a $\statHitRatioMain{\times}/\statHitRatioVal{\times}$ (main/val) jump in random-walk discovery time ($8{\times}8{\to}16{\times}16$).
+Baseline Q-learning ($Q_0{=}0$) solves $8{\times}8$ ($98.57\%/92.74\%$), drops on $12{\times}12$ val ($49.22\%$), and collapses on $16{\times}16$ ($0.0024\%/0.0009\%$) from spatial visit decay and backward TD lag.
+Comparing exploration schemes---including $\varepsilon$-greedy (answering our instructor's presentation question via the Performance-Difference Lemma, SARSA across three floors, and Robbins--Monro rates)---motivates optimistic initialization ($Q_0{=}1$), raising $12{\times}12$ val ($+37.85\text{ pp}$) and lifting all $18/18$ paired $16{\times}16$ runs ($p{=}7.6{\times}10^{-6}$).
+At $500\text{k}$ steps on $16{\times}16$, removing dithering ($\varepsilon{=}0,\alpha{=}0.1$) hits $70.67\%/71.44\%$, $\alpha{=}0.2$ hits $94.98\%/94.41\%$, PER hits $97.86\%/96.20\%$ ($V{=}0.2305/0.2364$), and empirical-model Dyna-PS ($\varepsilon{=}0.02$) hits $96.51\%/94.64\%$ ($\statRetPctDynaM\%/\statRetPctDynaV\%$ of oracle return, $V{=}0.2772/0.2566$).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Sequential decision-making under uncertainty links applied probability to reinforcement learning~\citep{bellman1957dynamic,puterman1994markov,sutton2018reinforcement}.
+In \emph{FrozenLake}~\citep{towers2024gymnasium}, an agent crosses a slippery $n{\times}n$ grid from start $S$ to goal $G$ avoiding absorbing holes $\cH$: each move slips perpendicular with prob.\ $\nicefrac{2}{3}$, and only entering $G$ gives reward $+1$.
+Open-loop paths succeed with negligible probability; reliable crossing requires closed-loop policies using lake walls as rails from sparse terminal reward.
+
+Addressing ESTR2018 Topic~10, we model and solve FrozenLake across $8{\times}8, 12{\times}12, 16{\times}16$ lakes ($9$ main, $9$ held-out val) in four stages:
+\textbf{(1)~MDP modeling:} formalize the finite MDP, compute exact oracles ($\pi^*_{0.99},\pi^*_{\mathrm{safe}}$), and predict collapse via $M{=}(I{-}P_{\cT})^{-1}$~\citep{kemeny1976finite};
+\textbf{(2)~Baselines:} benchmark tabular Q-learning~\citep{watkins1992qlearning} across scales;
+\textbf{(3)~Exploration:} analyze $\varepsilon$-greedy (answering our instructor's Q\&A via the Performance-Difference Lemma~\citep{kakade2002approximately}, SARSA~\citep{rummery1994online,singh2000convergence}, and Robbins--Monro rates~\citep{robbins1951stochastic,evendar2003learning}) alongside optimism ($Q_0{=}1$)~\citep{evendar2001convergence,brafman2002rmax};
+\textbf{(4)~Solving $16{\times}16$:} pair optimism with dithering removal, $\alpha$-tuning, an MBIE-EB-style bonus~\citep{strehl2008analysis}, PER~\citep{schaul2016prioritized}, and Dyna-PS~\citep{sutton1991dyna,moore1993prioritized,peng1993efficient}.
+
+\section{Modeling Stochastic FrozenLake as a Finite MDP}
+\label{sec:mdp}
+
+\textbf{States, actions, and slippery transition kernel.}
+Each $n{\times}n$ lake ($n{\in}\{8,12,16\}$) defines a finite discounted MDP $\cM=(\cS,\cA,P,R,\gamma)$ (Figure~\ref{fig:overview}) over $|\cS|{=}n^2$ cells: start $S$ ($s_0{=}0$), frozen ice $F$, absorbing holes $\cH$, and goal $G$ ($n^2{-}1$).
+Each lake places $\mathrm{round}(0.10(n^2{-}2))$ holes ($6,14,25$) uniformly on $\cS\setminus\{S,G\}$ subject to $S\to G$ connectivity.
+On transient states $\cT{=}\cS\setminus(\cH\cup\{G\})$, action $a{\in}\cA{=}\{\leftarrow,\downarrow,\rightarrow,\uparrow\}$ moves intended or perpendicular ($a_\perp^-, a_\perp^+$) with probability $\nicefrac{1}{3}$ each:
+\begin{equation}
+  P(s'\mid s,a) \;=\; \frac{1}{3}\sum_{d\in\{a,\, a_\perp^-,\, a_\perp^+\}} \Ind\!\bigl[s' = \mathrm{move}(s,d)\bigr] \qquad (s\in\cT),
+  \label{eq:kernel}
+\end{equation}
+where $\mathrm{move}(s,d)$ steps one cell along $d$ or stays at $s$ if exiting the grid, and $P(s{\mid}s,a){=}1$ for absorbing $s{\in}\cH\cup\{G\}$.
+Out-of-bounds branches merge probability mass onto staying at $s$ (e.g., $\leftarrow$ at $S$ stays with prob.\ $\nicefrac{2}{3}$ and moves $\downarrow$ with $\nicefrac{1}{3}$; Figure~\ref{fig:overview}a), turning outer walls into stabilizing rails that eliminate one perpendicular slip direction.
+Entering $G$ gives $(r_{t+1},d_{t+1}){=}(1,1)$, $\cH$ gives $(0,1)$, else $(0,0)$; cutoff $H_{\max}{=}4n^2$ ($256,576,1024$) resets truncated episodes without setting $d_{t+1}{=}1$.
+
+\begin{figure}[t]
+  \centering
+  \input{figures/fig1_mdp_overview.tex}
+  \caption{\textbf{Modeling and solving stochastic FrozenLake.} (a)~Slippery kernel ($4{\times}4$ schematic): interior moves slip $\nicefrac{1}{3}$ intended and $\nicefrac{1}{3}$ each $\perp$; wall moves stay and merge mass. (b)~Finite MDP formalization and exact analysis ($\pi^*_{0.99}$, $\pi^*_{\mathrm{safe}}$, $M{=}(I{-}P_{\cT})^{-1}$). (c)~Tabular Q-learning loop and staged $16{\times}16$ solution.}
+  \label{fig:overview}
+\end{figure}
+
+\textbf{Bellman optimality and the risk--speed trade-off.}
+For $\gamma{=}0.99$, infinite-horizon optimal $Q^*$ uniquely solves the Bellman optimality equation~\citep{bellman1957dynamic,puterman1994markov}:
+\begin{equation}
+  Q^*(s,a) \;=\; \sum_{s'\in\cS} P(s'\mid s,a)\Bigl[R(s,a,s') + \gamma\bigl(1-\Ind(s'{\in}\cH\cup\{G\})\bigr)\max_{a'\in\cA} Q^*(s',a')\Bigr],
+  \label{eq:bellman}
+\end{equation}
+with $V^*(s){=}\max_a Q^*(s,a)$ and $Q^*{\equiv}0$ on $\cH\cup\{G\}$.
+Let $T{=}\min(\{t{\ge}1{:}s_t{\in}\cH\cup\{G\}\}\cup\{H_{\max}\})$; return $V^\pi_{H_{\max}}(s_0){=}\E_\pi[\gamma^{T-1}\Ind(s_T{=}G)]$ is our primary metric and $\Prob_\pi(s_T{=}G)$ is secondary (stationary $\pi^*_{0.99}$ is neither finite-horizon optimal nor a success upper bound).
+Value Iteration ($10^{-14}$ tol, hidden from learners; optimal action set within $10^{-9}$ of $V^*(s)$, uniform ties) shows $\pi^*_{0.99}$ reaches $\ge\statMinPiSucc\%$ success across all $18$ maps (Tables~\ref{tab:main_summary}, \ref{tab:app_maps}).
+Avoiding raw $\gamma{=}1.0$ tie ambiguity, backward safety fixed-point plus shortest safe-path VI ($10^{-12}$ tol) yields $\pi^*_{\mathrm{safe}}$ and verifies zero-hole-risk reachability ($P_{\mathrm{safe}}(\text{reach }G){=}1$, $0.00\%$ hole risk, $\ge\statMinSafeSucc\%$ success) on every lake.
+On $8{\times}8$ map~2019, $\pi^*_{\mathrm{safe}}$ averages $\statMapTwoNineSafeSteps$ steps ($\statMapTwoNineSafeSucc\%$, $V_{H_{\max}}{=}\statMapTwoNineSafeRet$), whereas $\pi^*_{0.99}$ accepts $\statMapTwoNineHoleRisk\%$ hole risk to cut conditional arrival to $\statMapTwoNineLSucc$ steps for higher return ($\statMapTwoNineRet$; Table~\ref{tab:app_maps}).
+
+\textbf{Absorbing Markov chain model of exploration difficulty.}
+Under stationary $\pi$, transient cells $\cT$ form an absorbing chain~\citep{kemeny1976finite} with submatrix $P_{\cT}$ and absorption vectors $r_G,r_{\cH}$.
+When $\rho(P_{\cT}){<}1$, $M{=}(I{-}P_{\cT})^{-1}$ yields goal prob.\ $p_G{=}(Mr_G)_{s_0}$, absorption time $\E[T_{\mathrm{abs}}]{=}(M\mathbf{1})_{s_0}$, and visits $M_{0,j}$ per episode.
+For i.i.d.\ episodes restarting at $s_0$ with negligible truncation, first-goal episode index $E_G{\sim}\mathrm{Geom}(p_G)$ is a stopping time, so Wald's identity~\citep{wald1944cumulative} gives expected steps $T_{\mathrm{hit}}$ through the first goal-reaching episode:
+\begin{equation}
+  \E[T_{\mathrm{hit}}] \;=\; \E[E_G]\,\E[T_{\mathrm{abs}}] \;=\; \frac{\E[T_{\mathrm{abs}}]}{p_G} \;=\; \frac{(M\mathbf{1})_{s_0}}{(M r_G)_{s_0}},
+  \label{eq:hitting_time}
+\end{equation}
+forecasting a $\statHitRatioMain{\times}/\statHitRatioVal{\times}$ (main/val) jump from $8{\times}8$ to $16{\times}16$ under $\pi_{\mathrm{rand}}(a{\mid}s){=}\nicefrac{1}{4}$ (Table~\ref{tab:main_summary}).
+
+\begin{proposition}[Zero-Initialization Equivalence to Uniform Random Walk]
+\label{prop:zero_rw}
+With $Q_0{\equiv}0$ and uniform tie-breaking among $\arg\max_{a'} Q_t(s,a')$, before first goal entry $\tau_G{=}\inf\{t{\ge}1:r_t{=}1\}$, $Q_t{\equiv}0$ identically and any $\varepsilon$-greedy schedule $\varepsilon_t{\in}[0,1]$ executes $\pi_{\mathrm{rand}}(a{\mid}s){=}\nicefrac{1}{4}$.
+Let $\tilde{P}$ be the substochastic matrix on $\cT$ under $\pi_{\mathrm{rand}}$ resetting hole hits to $s_0$ and absorbing at $G$ (ignoring $H_{\max}$ cutoffs, prob.\ ${\le}\statPropTruncEp$/episode and ${\le}\statPropTruncUnion$ over $B{=}500\text{k}$ on $16{\times}16$), and let $E(B)$ be the number of episodes started within $B$ steps.
+Over budget $B$, the table stays zero with exact probability $\Prob(\tau_G{>}B){=}e_{s_0}^\top \tilde{P}^B \mathbf{1}$; for $B{\gg}\E[T_{\mathrm{abs}}^{\mathrm{rand}}]$ and $p_G^{\mathrm{rand}}{\ll}1$, renewal-LLN gives $\Prob(\tau_G{>}B)\approx\E[(1{-}p_G^{\mathrm{rand}})^{E(B)}]\approx \exp(-B/\E[T_{\mathrm{hit}}^{\mathrm{rand}}])$.
+\end{proposition}
+\noindent\emph{Proof sketch.} By induction for $t{<}\tau_G$, zero rewards and maxima preserve $Q_{t+1}{\equiv}0$, so uniform tie-breaking picks each action with $(1{-}\varepsilon_t)\nicefrac{1}{4}{+}\varepsilon_t\nicefrac{1}{4}{=}\nicefrac{1}{4}$. Propagating state mass for $B$ steps of $\tilde{P}$ yields $e_{s_0}^\top \tilde{P}^B \mathbf{1}$; $E(B){\approx}B/\E[T_{\mathrm{abs}}^{\mathrm{rand}}]$ and $(1{-}p)^{1/p}{\approx}e^{-1}$ give the exponential approximation.\hfill$\square$
+
+\section{Solving FrozenLake with Tabular Q-Learning}
+\label{sec:baselines}
+
+\textbf{Algorithm and benchmark protocol.}
+Without knowing $P$, we solve FrozenLake model-free via one-step off-policy tabular Q-learning~\citep{watkins1989learning,watkins1992qlearning}:
+\begin{equation}
+  Q(s_t,a_t) \leftarrow Q(s_t,a_t) + \alpha_t\Bigl[r_{t+1} + \gamma(1-d_{t+1})\max_{a'\in\cA} Q(s_{t+1},a') - Q(s_t,a_t)\Bigr].
+  \label{eq:qlearning}
+\end{equation}
+Baseline ($Q_0{=}0$) and matched optimistic ($Q_0{=}1$) runs use $\gamma{=}0.99$ and linear $\varepsilon$-decay $1.00{\to}0.05$ across $9$ \emph{main} (maps $2018\text{--}2020{\times}3$ seeds) and $9$ \emph{validation} runs (maps $2021\text{--}2023{\times}3$ seeds, retrained from scratch) per size: $8{\times}8$ ($100\text{k}$, $\alpha{:}0.7{\to}0.1$ at $37.5\text{k}$, decay $25\text{k}$); $12{\times}12$ ($1\text{M}$, $\alpha{=}0.1$, decay $800\text{k}$); $16{\times}16$ ($500\text{k}$, $\alpha{=}0.1$, decay $400\text{k}$).
+Frozen ($\varepsilon{=}0$) policies use exact $H_{\max}$ propagation; $5{,}000$-episode Monte Carlo confirms calibration across all $108$ runs ($\max|p_{\mathrm{MC}}{-}p_{\mathrm{exact}}|{=}\statMcMaxDiff\text{ pp}$; $\statMcInTwoS/\statMcNondegTot$ runs with $5000\,p_{\mathrm{exact}}(1{-}p_{\mathrm{exact}}){\ge}1$ within $\pm 2\sigma$; Figure~\ref{fig:appendix}b).
+
+\input{tables/tab1_main.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_baselines_and_oracle.pdf}
+  \caption{\textbf{Learning trajectories and value/policy recovery across FrozenLake scales.} (a--c)~Exact frozen success (9-run main mean; shading: 3-map range) for baseline ($Q_0{=}0$) and matched optimistic ($Q_0{=}1$) vs.\ $\pi^*_{0.99}$ and $\pi^*_{\varepsilon=.05}$. (d--e)~Map~2018/seed~11 ($8{\times}8$): learned $\max_a Q_{100\mathrm{k}}$ and greedy arrows largely match $Q^*$'s wall-hugging policy ($\statRepAgreeN/\statRepAgreeTot$ transient states, $\statRepAgreeOcc\%$ of $\pi^*_{0.99}$ occupancy).}
+  \label{fig:baselines}
+\end{figure}
+
+\textbf{Three empirical regimes.}
+Table~\ref{tab:main_summary} and Figure~\ref{fig:baselines} reveal three clear regimes.
+On $8{\times}8$ lakes, Q-learning solves both splits; Figure~\ref{fig:baselines}d--e shows it learns wall-hugging actions aiming into boundaries perpendicular to holes, exceeding $\pi^*_{0.99}$ in raw main success (due to $\pi^*_{0.99}$'s riskier map~2019 shortcut) while trailing in discounted return (driven primarily by map~2020: gap $0.096$ vs.\ $0.024/0.014$ on maps~$2018/2019$).
+On $12{\times}12$ lakes, main reaches $89.90\%$, while validation drops to $49.22\%$: map~2022's bottleneck raises $\E[T_{\mathrm{hit}}^{\mathrm{rand}}]$ $\statTwelveMapRatio\times$ ($3.71{\times}10^5$, stranding two seeds at $\approx 0.003\text{--}0.004\%$ and explaining $\approx 24$ of the $41\text{ pp}$ drop), and maps~2021 ($\statTwelveValTwoOne\%$) and 2023 ($\statTwelveValTwoThree\%$) also trail main (Figure~\ref{fig:appendix}c).
+On $16{\times}16$ lakes, baseline stalls ($0.0024\%$ main, $0.0009\%$ val vs.\ $\pi^*_{0.99}$'s $97.99\%$), finding $7$ main goals ($4/9$ zero tables) and $3$ validation goals ($6/9$ zero).
+Proposition~\ref{prop:zero_rw}'s exact survival $e_{s_0}^\top \tilde{P}^{500\mathrm{k}}\mathbf{1}$ matches $\exp(-B/\E[T_{\mathrm{hit}}^{\mathrm{rand}}])$ within $\statPropPoisGap$ across all six $16{\times}16$ maps, predicting $\statPropZeroExpMain{\pm}\statPropZeroSdMain$ zero tables on main (exact Poisson-binomial $P(X{\le}4){=}\statPropTailMain$) and $\statPropZeroExpVal{\pm}\statPropZeroSdVal$ on val ($P(X{\le}6){=}\statPropTailVal$; pooled $10$ vs.\ $\statPropZeroExpPool{\pm}\statPropZeroSdPool$, $P(X{\le}10){=}\statPropTailPool$).
+
+\section{Exploration Schemes: From \texorpdfstring{$\varepsilon$}{epsilon}-Greedy to Optimistic Initialization}
+\label{sec:exploration}
+
+Addressing our instructor's Q\&A, we evaluate $\varepsilon$-greedy as one exploration scheme across $23$ distinct $8{\times}8$ cohorts ($9$ main runs, $100\text{k}$ steps; Appendix Table~\ref{tab:app_eps}, Figure~\ref{fig:appendix}d--f).
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_exploration_schemes.pdf}
+  \caption{\textbf{Exploration schemes on $8{\times}8$ FrozenLake (9 main runs, 100k steps).} (a)~$\varepsilon_{\mathrm{final}}$ under $Q_0{=}0$ vs.\ optimism ($\varepsilon{=}0,Q_0{=}1$): pure greedy stalls ($7.2\%$); $\varepsilon{=}0.05$ peaks $Q_0{=}0$ greedy success ($98.6\%$); optimism hits $99.5\%$ success and $0.5038$ online return but trails $\varepsilon{=}0.05/0.15$ in greedy return. (b)~Q-learning vs.\ SARSA across three floors.}
+  \label{fig:exploration}
+\end{figure}
+
+\textbf{Per-metric comparison of $\varepsilon$-greedy vs.\ optimism.}
+With greedy set $\cA^*_Q(s){=}\arg\max_{a'}Q(s,a')$, $\varepsilon$-greedy picks $\pi_\varepsilon(a{\mid}s){=}\frac{\varepsilon}{|\cA|}+(1{-}\varepsilon)\frac{\Ind[a\in\cA^*_Q(s)]}{|\cA^*_Q(s)|}$.
+Convergence requires visiting all $(s,a)$ infinitely often~\citep{watkins1992qlearning,jaakkola1994convergence,tsitsiklis1994asynchronous}.
+\emph{Under $Q_0{=}0$}, pure greedy ($\varepsilon{\equiv}0$) stalls ($7.19\%$); annealing $\varepsilon{\to}0$ cuts greedy success on $9/9$ runs ($-9.66\text{ pp}, p{=}0.0039$) while raising online success ($88.91\%$ vs.\ $82.04\%$).
+For $Q_0{=}0$, $\varepsilon_{\mathrm{final}}{\in}[0.05,0.15]$ peaks greedy metrics ($0.05$: $98.57\%$ success; $0.15$: primary metric return $0.5114$ vs.\ $0.5090$; Table~\ref{tab:app_eps}, $0.30/0.50$ difference is noise).
+Pure optimism ($Q_0{=}1,\varepsilon{\equiv}0$) attains top success ($99.47\%$) and online return ($0.5038$), removing the online $\varepsilon$-penalty, but trails $\varepsilon{=}0.05/0.15$ in greedy return ($0.5038$; vs.\ baseline: $6/9$ greedy success [$p{=}0.51$], $3/9$ greedy return; Figure~\ref{fig:exploration}a).
+Except $\varepsilon{\to}0$, near-peak differences lie within run noise.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_16x16_dual_barrier.pdf}
+  \caption{\textbf{Diagnosing and solving $16{\times}16$ FrozenLake (9 main; 18 paired in d).} (a)~Map~2018 $Q_0{=}0$ visits track $E_{\mathrm{ep}}{\cdot}M_{0,j}$ ($E_{\mathrm{ep}}{=}\statSpatialEep$; log-scale $R^2{=}\statSpatialRtwoBin$ binned, $\statSpatialRtwoCell$ per-cell); $Q_0{=}1$ reaches $100\%$ coverage. (b)~$500\text{k}$ interventions. (c)~Return $V(s_0)$ vs.\ budget/replay. (d)~All $18/18$ paired runs gain ($p{=}7.6{\times}10^{-6}$); all Opt+PER runs exceed $86\%$.}
+  \label{fig:16x16}
+\end{figure}
+
+\textbf{Why online training lags frozen evaluation.}
+On $8{\times}8$ map~2018, trailing $100$-ep training averages $\statRepTrainWin\%$ (matching learned $Q$'s $\varepsilon{=}0.05$ success, $\statRepLearnedEps\%$), below frozen greedy eval ($\statRepGreedy\%$; Figure~\ref{fig:appendix}a).
+By the Performance-Difference Lemma~\citep{kakade2002approximately}, $\pi_\varepsilon$ on $Q^*$ incurs infinite-horizon value loss
+\begin{equation}
+  V^*(s_0) - V^{\pi^*_\varepsilon}(s_0) \;=\; \sum_{t=0}^{\infty}\gamma^t\,\E_{s_t\sim \pi^*_\varepsilon}\!\left[\varepsilon\Bigl(V^*(s_t) - \frac{1}{|\cA|}\sum_{a\in\cA} Q^*(s_t,a)\Bigr)\right].
+  \label{eq:pdl}
+\end{equation}
+Verified within $\statPdlErrAll$ across all $18$ lakes, Eq.~\eqref{eq:pdl} at $\varepsilon{=}0.05$ gives main-map ratios of mean value loss to mean $V^*(s_0)$ of $\statPdlRelEight\%/\statPdlRelTwelve\%/\statPdlRelSixteen\%$ ($8{\times}8/12{\times}12/16{\times}16$), cutting finite-horizon success by $\statEpsDropEight/\statEpsDropTwelve/\statEpsDropSixteen\text{ pp}$ (Table~\ref{tab:main_summary}), since longer paths incur more exploratory actions.
+
+\textbf{Off-policy Q-learning, on-policy SARSA, and step-size dynamics.}
+Max backups keep Q-learning off-policy ($84.68\%$ greedy even at $\varepsilon{\equiv}1$; Table~\ref{tab:app_eps}), whereas SARSA~\citep{rummery1994online,singh2000convergence} backs up $Q(s_{t+1},a_{t+1})$ ($a_{t+1}{\sim}\pi_\varepsilon$), tracking an $\varepsilon$-soft fixed point for fixed $\varepsilon{>}0$ ($Q^*$ under GLIE $\varepsilon_t{\to}0$).
+Q-learning leads mean greedy success across all floors ($9/9$ at $0.05$ [$p{=}0.0039$], $4/9$ [$p{=}1.0$] at $0.15$, $7/9$ [$p{=}0.18$] at $0.30$; Figure~\ref{fig:exploration}b).
+Online, SARSA lags at $\varepsilon{=}0.05$ ($-\statSarsaOnlineZeroFive\text{ pp}, 0/9, p{=}0.0039$), doubling hole failures ($\statSarsaHoleZeroFiveS\%$ vs.\ $\statSarsaHoleZeroFiveQ\%$, $9/9$) despite $+\statSarsaLOneZeroFive$ $L_1$ clearance---clearance alone fails.
+At $\varepsilon{=}0.15$ online ties ($+\statSarsaOnlineOneFive\text{ pp}, 6/9, p{=}0.51$); at $\varepsilon{=}0.30$ SARSA leads mean online ($+\statSarsaOnlineThreeZero\text{ pp}, 6/9, p{=}0.51$) with fewer hole failures ($\statSarsaHoleThreeZeroQ\%{\to}\statSarsaHoleThreeZeroS\%$) and $+\statSarsaLOneThreeZero$ $L_1$ clearance ($9/9, p{=}0.0039$).
+Figure~\ref{fig:appendix}d--f and Table~\ref{tab:app_eps} show $25\text{k}$ linear decay peaks greedy success ($98.57\%$; vs.\ $75\text{k}$: $5/9, p{=}1.0$), while step $\alpha{:}0.7{\to}0.1$ beats Robbins--Monro $(1{+}N(s,a))^{-\omega}$~\citep{robbins1951stochastic,evendar2003learning} (early decay near $S$).
+
+\section{Solving the Dual \texorpdfstring{$16{\times}16$}{16x16} Exploration--Propagation Barrier}
+\label{sec:16x16}
+
+\textbf{Diagnosing two coupled barriers.}
+Table size ($920$ entries across $230$ transient states) is not limiting; collapse stems from two barriers:
+\textbf{(1)~Exponential discovery decay:} on map~2018 ($\E[T_{\mathrm{abs}}^{\mathrm{rand}}]{=}6.6$, $E_{\mathrm{ep}}{=}\statSpatialEep$ episodes), baseline visits decay five decades from $S$, tracking $E_{\mathrm{ep}}{\cdot}M_{0,j}$ (identity-line $R^2{=}\statSpatialRtwoBin$ binned, $\statSpatialRtwoCell$ per-cell on $\log_{10}(1{+}\text{visits})$; Fig.~\ref{fig:16x16}a), so $2\text{M}$ steps yield only $3.19\%/0.07\%$ (Table~\ref{tab:16x16_methods}).
+\textbf{(2)~Backward TD propagation lag:} one-step TD \eqref{eq:qlearning} propagates value back by at most one cell per predecessor backup; across $18$ baseline $500\text{k}$ runs, $10$ stay zero, $7$ update $1/920$ entry ($L_1$ dist.\ $1$), and the luckiest ($3$ hits) updates $3/920$ (dist.\ ${\le}\,2$), leaving $\max_a Q(S,a){=}0$.
+
+\textbf{Stage 1: Optimistic initialization ($Q_0{=}1$).}
+With returns in $[0,1]$, nonterminal $Q_0{=}1$ (terminal $0$) creates a self-extinguishing frontier~\citep{evendar2001convergence,brafman2002rmax,sutton2018reinforcement}: holes pull $Q{\to}0$ and safe moves decay to $\gamma Q_{\max}{\le}0.99$, driving greedy coverage to $100\%$ (Figure~\ref{fig:16x16}a).
+$Q_0{=}1$ alone raises every mean (Table~\ref{tab:main_summary}): $8{\times}8$ gains $7/9$ per split, $12{\times}12$ main $6/9$ ($p{=}0.51$), $12{\times}12$ val $+37.85\text{ pp}$ ($9/9, p{=}0.0039$, map~2022 $0.31\%{\to}73.94\%$; Figure~\ref{fig:appendix}c), and $16{\times}16$ $54.16\%/58.92\%$ ($18/18, p{=}7.6{\times}10^{-6}$; Figure~\ref{fig:16x16}d).
+
+\input{tables/tab2_16x16.tex}
+
+\textbf{Stage 2: Dithering removal, step size, and count bonuses.}
+Table~\ref{tab:16x16_methods} compares $9$ methods ($12$ configs, frozen val).
+Removing $400\text{k}$ dithering ($\varepsilon{=}0$) cuts median discovery by $\statDitherMedRatio\times$ ($193\text{k}{\to}31\text{k}$); $\alpha{:}0.1{\to}0.2$ hits \textbf{94.98\%}/\textbf{94.41\%} at $500\text{k}$ ($\varepsilon{=}0.05$ hurts); at $2\text{M}$, $\alpha{=}0.1$ nears oracle (\textbf{98.36\%}/\textbf{95.64\%}, $\statRetPctOptTwoM\%/\statRetPctOptTwoV\%$ of $V^{\pi^*}_{H_{\max}}$).
+Non-terminal bonus $c/\sqrt{N(s,a)}$ ($c{=}0.05, Q_0{=}1, \varepsilon{=}0, \alpha{=}0.1$, cont./target $[0,1]$-clipped---MBIE-EB-style~\citep{strehl2008analysis}, not episodic UCB-Q~\citep{jin2018qlearning}) trails at $500\text{k}$ and cuts $2\text{M}$ return ($15/18, p{=}0.0075$; succ.\ $13/18, p{=}0.096$) by slowing decay.
+
+\textbf{Stage 3: Prioritized updates (PER and Empirical-Model Dyna-PS).}
+To beat backward TD lag ($500\text{k}$ sample-matched, independent seeds; not compute-matched):
+\textbf{(i)~PER}~\citep{schaul2016prioritized} ($Q_0{=}1,\varepsilon{=}0,\alpha{=}0.1$, $50\text{k}$ buffer, warm-up $32$, priority $|\delta|{+}10^{-4}$, exp.\ $0.7$, no IS, $12$ backups/4 steps [$3$/step] from $128$) hits top $500\text{k}$ success (\textbf{97.86\%}/\textbf{96.20\%}; $11/18$ vs.\ Opt.\ $\alpha{=}0.2$, $p{=}0.48$) with lower return on $13/18$ ($\statRetPctPerM\%/\statRetPctPerV\%$ of $V^{\pi^*}_{H_{\max}}$).
+\textbf{(ii)~Dyna-PS}~\citep{sutton1991dyna,moore1993prioritized,peng1993efficient} estimates $\hat{P}(s'{\mid}s,a){=}N(s,a,s')/N(s,a)$ ($Q_0{=}1$ unvisited, $\alpha{=}1$, $\theta{=}10^{-4}$, $\le K{=}15$ backups/step).
+Both cut mean discovery ${>}\,120{\times}$ vs.\ $\E[T_{\mathrm{hit}}^{\mathrm{rand}}]$ ($\varepsilon{=}0$: $\statDynaZeroMeanFg\text{k}$ main; $\varepsilon{=}0.02$: $\statDynaTwoMeanFgM\text{k}/\statDynaTwoMeanFgV\text{k}$, $\statDynaSpeedMain{\times}/\statDynaSpeedVal{\times}$), but $\varepsilon{=}0$ hits single-sample hole traps; $\varepsilon{=}0.02$ debiases $\hat{P}$, lifting both metrics on $18/18$ ($p{=}7.6{\times}10^{-6}$) to \textbf{96.51\%}/\textbf{94.64\%} and $V{=}\mathbf{0.2772}/\mathbf{0.2566}$ ($\statRetPctDynaM\%/\statRetPctDynaV\%$ of $V^{\pi^*}_{H_{\max}}$; Fig.~\ref{fig:16x16}b--c).
+
+\section{Limitations and Conclusion}
+\label{sec:conclusion}
+
+\textbf{Limitations.}
+Per-size budgets make Table~\ref{tab:main_summary} a per-size benchmark, not fixed-budget scaling; val lakes retrain from scratch (topology robustness, not transfer); $8{\times}8$ ablations use main maps; PER/Dyna-PS match samples ($500\text{k}$), not compute; $Q_0{=}1$ and bonuses assume $R_{\max}{=}1$ (like PAC/UCB bounds~\citep{brafman2002rmax,strehl2006pac,strehl2008analysis,jin2018qlearning}); DQN~\citep{mnih2015human} targets high-dimensional inputs, not $256$-state tables.
+
+\textbf{Conclusion.}
+Bellman oracles and $M{=}(I{-}P_{\cT})^{-1}$ explain FrozenLake: all $18$ lakes admit zero-hole-risk policies ($\pi^*_{0.99}{\ge}\statMinPiSucc\%$), while $M$ predicts the $\statHitRatioMain{\times}/\statHitRatioVal{\times}$ barrier and $16{\times}16$ zero-table survival.
+Comparing $\varepsilon$-greedy, SARSA, and optimism yields our staged $16{\times}16$ solution: $Q_0{=}1$, $\varepsilon{=}0$, $\alpha$-tuning, and prioritized updates lift $500\text{k}$ main/val success from $0.0024\%$ / $0.0009\%$ to $94.98\%/94.41\%$ ($\alpha{=}0.2$), $97.86\%/96.20\%$ (PER), and $96.51\%/94.64\%$ (Dyna-PS, $V{=}0.2772/0.2566$).
+
+\newpage
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\newpage
+\appendix
+\renewcommand{\thefigure}{A\arabic{figure}}
+\renewcommand{\theHfigure}{A\arabic{figure}}
+\setcounter{figure}{0}
+\renewcommand{\thetable}{A\arabic{table}}
+\renewcommand{\theHtable}{A\arabic{table}}
+\setcounter{table}{0}
+
+\section{Additional Numerical Results}
+\label{app:results}
+
+This brief appendix collects supplementary numerical results omitted from the six-page main text: extended diagnostic and schedule curves (Figure~\ref{fig:appendix}), per-map exact Bellman, zero-hole-risk safe-path, and absorbing Markov statistics across all $18$ lakes (Table~\ref{tab:app_maps}), and the complete $23$-cohort $8{\times}8$ ablation suite (Table~\ref{tab:app_eps}).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\textwidth]{figures/figA1_appendix_diagnostics.pdf}
+  \caption{\textbf{Supplementary numerical diagnostics and $8{\times}8$ schedule curves.} (a)~Map~2018/seed~11 ($8{\times}8$): trailing 100-episode training success averages $\statRepTrainWin\%$ over episodes $2500\text{--}3260$, matching learned $Q$'s $\varepsilon{=}0.05$ success ($\statRepLearnedEps\%$; oracle $\pi^*_{\varepsilon=.05}$: $\statRepOracleEps\%$) and lagging frozen greedy evaluation ($\statRepGreedy\%$). (b)~Exact model vs.\ $5{,}000$-episode Monte Carlo across all $108$ runs ($\max$ gap $\statMcMaxDiff\text{ pp}$; $\statMcInTwoS/\statMcNondegTot$ runs with $5000\,p_{\mathrm{exact}}(1{-}p_{\mathrm{exact}}){\ge}1$ within $\pm 2\sigma$). (c)~Per-map $12{\times}12$ optimistic rescue (validation map~2022 rises $0.31\%{\to}73.94\%$). (d)~$\varepsilon$-decay schedule curves on $8{\times}8$. (e)~Step-size $\alpha_t$ greedy success curves on $8{\times}8$. (f)~Bellman error $\mathrm{MAE}(Q_t,Q^*)$ across step-size schedules.}
+  \label{fig:appendix}
+\end{figure}
+
+\input{tables/tabA1_maps.tex}
+
+\input{tables/tabA2_ablations.tex}
+
+\end{document}

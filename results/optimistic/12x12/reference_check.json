@@ -1,0 +1,6 @@
+{
+  "status": "passed",
+  "prefix_steps": 20000,
+  "nonzero_q_entries": 9288,
+  "max_q_difference": 6.661338147750939e-16
+}

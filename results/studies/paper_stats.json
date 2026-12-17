@@ -1,0 +1,250 @@
+{
+  "min_pi99_succ_pct": 89.23448028708273,
+  "min_safe_succ_pct": 95.7027101300843,
+  "map2019": {
+    "safe_steps": 64.56526942611018,
+    "safe_succ_pct": 99.97980203589512,
+    "safe_return": 0.5486295806820969,
+    "pi99_hole_pct": 7.692307366353549,
+    "pi99_lsucc": 54.45741453150786,
+    "pi99_return": 0.5516981234259285
+  },
+  "hit_ratio_main": 372.90671287353877,
+  "hit_ratio_val": 688.5128056821643,
+  "pdl": {
+    "max_err_main": 2.599587212159804e-13,
+    "max_err_all": 3.6011471582497734e-13,
+    "rel_loss_pct": {
+      "8x8": 15.987902313034269,
+      "12x12": 23.262009955070805,
+      "16x16": 31.09401423803366
+    },
+    "succ_drop_pp": {
+      "8x8": 15.66987402406691,
+      "12x12": 21.777900973499253,
+      "16x16": 30.537861070437966
+    }
+  },
+  "prop1": {
+    "max_trunc_ep": 1.4761747751388744e-13,
+    "max_trunc_union_b": 9.339546845376477e-09,
+    "max_pois_gap": 3.134560267936681e-05,
+    "exp_zero_main": 6.124066796209373,
+    "sd_zero_main": 1.362181612907194,
+    "obs_zero_main": 4,
+    "pb_tail_main": 0.11776575912160556,
+    "exp_zero_val": 7.266050483551367,
+    "sd_zero_val": 1.1733904084173419,
+    "obs_zero_val": 6,
+    "pb_tail_val": 0.24134643767899766,
+    "exp_zero_pooled": 13.39011727976074,
+    "sd_zero_pooled": 1.7978831433405957,
+    "obs_zero_pooled": 10,
+    "pb_tail_pooled": 0.0588120734629487,
+    "nonzero_counts": [
+      0,
+      0,
+      1,
+      0,
+      3,
+      1,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ]
+  },
+  "spatial_16x16": {
+    "ep_count_rep": 75460,
+    "r2_binned": 0.9970220879628864,
+    "r2_cell": 0.9555583262127056
+  },
+  "mc_calibration": {
+    "max_diff_pp": 1.87761978767228,
+    "nondeg_total": 85,
+    "nondeg_within_2sigma": 79
+  },
+  "rep_8x8": {
+    "train_win_pct": 82.25755584756898,
+    "learned_greedy_pct": 98.80560259087116,
+    "learned_eps05_pct": 83.67220992573517,
+    "oracle_eps05_pct": 86.6539087023312,
+    "agree_states": 43,
+    "total_transient": 57,
+    "agree_occ_pct": 85.44036092782603,
+    "v_gaps_by_map": {
+      "2018": 0.024044834009386507,
+      "2019": 0.014232970238510667,
+      "2020": 0.09555375488282326
+    }
+  },
+  "val_12x12": {
+    "ratio_map2022": 5.682426253246563,
+    "by_map_pct": {
+      "2021": 72.98696875945151,
+      "2022": 0.3135449778842486,
+      "2023": 74.35313100600052
+    }
+  },
+  "tests_8x8": {
+    "eps0_vs_base": {
+      "diff_pp": -9.661414218210652,
+      "wins": 0,
+      "p": 0.00390625
+    },
+    "opt_vs_base_succ": {
+      "wins": 6,
+      "p": 0.5078125
+    },
+    "opt_vs_base_ret": {
+      "wins": 3,
+      "p": 0.5078125
+    },
+    "lin25_vs_75": {
+      "wins": 5,
+      "p": 1.0
+    },
+    "sarsa": {
+      "05": {
+        "q_beats_s_greedy_wins": 9,
+        "q_beats_s_greedy_p": 0.00390625,
+        "s_minus_q_online_pp": -16.988188393128944,
+        "s_beats_q_online_wins": 0,
+        "s_beats_q_online_p": 0.00390625,
+        "q_hole_fail_pct": 17.26379505762665,
+        "s_hole_fail_pct": 34.47748627357859,
+        "s_worse_hole_fail_wins": 9,
+        "s_worse_hole_fail_p": 0.00390625,
+        "l1_diff": 0.15353999462292212,
+        "s_higher_l1_wins": 6,
+        "s_higher_l1_p": 0.5078125
+      },
+      "15": {
+        "q_beats_s_greedy_wins": 4,
+        "q_beats_s_greedy_p": 1.0,
+        "s_minus_q_online_pp": 1.2379670459212067,
+        "s_beats_q_online_wins": 6,
+        "s_beats_q_online_p": 0.5078125,
+        "q_hole_fail_pct": 44.10552472874905,
+        "s_hole_fail_pct": 42.50283523208035,
+        "s_worse_hole_fail_wins": 2,
+        "s_worse_hole_fail_p": 0.1796875,
+        "l1_diff": 0.21587105105299553,
+        "s_higher_l1_wins": 8,
+        "s_higher_l1_p": 0.0390625
+      },
+      "30": {
+        "q_beats_s_greedy_wins": 7,
+        "q_beats_s_greedy_p": 0.1796875,
+        "s_minus_q_online_pp": 6.48685342952951,
+        "s_beats_q_online_wins": 6,
+        "s_beats_q_online_p": 0.5078125,
+        "q_hole_fail_pct": 73.81557606013257,
+        "s_hole_fail_pct": 67.13396386271954,
+        "s_worse_hole_fail_wins": 3,
+        "s_worse_hole_fail_p": 0.5078125,
+        "l1_diff": 0.31059370620302085,
+        "s_higher_l1_wins": 9,
+        "s_higher_l1_p": 0.00390625
+      }
+    }
+  },
+  "matched_tests": {
+    "8x8_main": {
+      "wins": 7,
+      "losses": 2,
+      "p": 0.1796875
+    },
+    "8x8_validation": {
+      "wins": 7,
+      "losses": 2,
+      "p": 0.1796875
+    },
+    "8x8_pooled": {
+      "wins": 14,
+      "losses": 4,
+      "p": 0.0308837890625
+    },
+    "12x12_main": {
+      "wins": 6,
+      "losses": 3,
+      "p": 0.5078125
+    },
+    "12x12_validation": {
+      "wins": 9,
+      "losses": 0,
+      "p": 0.00390625
+    },
+    "12x12_pooled": {
+      "wins": 15,
+      "losses": 3,
+      "p": 0.007537841796875
+    },
+    "16x16_main": {
+      "wins": 9,
+      "losses": 0,
+      "p": 0.00390625
+    },
+    "16x16_validation": {
+      "wins": 9,
+      "losses": 0,
+      "p": 0.00390625
+    },
+    "16x16_pooled": {
+      "wins": 18,
+      "losses": 0,
+      "p": 7.62939453125e-06
+    }
+  },
+  "tests_16x16": {
+    "dithering_med_ratio": 6.213651569737519,
+    "per_vs_a02_succ": {
+      "wins": 11,
+      "p": 0.480682373046875
+    },
+    "per_vs_a02_lower_ret": {
+      "wins": 13,
+      "p": 0.09625244140625
+    },
+    "per_min_succ_pct": 86.36772282343586,
+    "dyna02_vs_00_succ": {
+      "wins": 18,
+      "p": 7.62939453125e-06
+    },
+    "dyna02_vs_00_ret": {
+      "wins": 18,
+      "p": 7.62939453125e-06
+    },
+    "dyna00_mean_fg_main": 8734.333333333334,
+    "dyna00_mean_fg_val": 10928.0,
+    "dyna02_mean_fg_main": 11855.444444444445,
+    "dyna02_mean_fg_val": 11423.0,
+    "dyna00_speedup_main": 166.84585361532336,
+    "dyna02_speedup_main": 122.92135546581461,
+    "dyna02_speedup_val": 220.69513402248876,
+    "opt2m_vs_mbie_succ": {
+      "wins": 13,
+      "p": 0.09625244140625
+    },
+    "opt2m_vs_mbie_ret": {
+      "wins": 15,
+      "p": 0.007537841796875
+    },
+    "ret_pct_oracle": {
+      "opt2m_main": 97.72330899133118,
+      "opt2m_val": 95.09072117962312,
+      "per_main": 79.68306278790207,
+      "per_val": 86.9613214941762,
+      "dyna_main": 95.84520398234173,
+      "dyna_val": 94.3947507743478
+    }
+  }
+}
